@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --color-apex-black: #09090B;
+  --color-apex-graphite: #18181B;
+  --color-apex-red: #E10600;
+  --color-apex-gray: #A1A1AA;
+}
+
+body {
+  background-color: var(--color-apex-black);
+  color: #FFFFFF;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
