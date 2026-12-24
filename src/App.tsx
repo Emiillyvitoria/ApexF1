@@ -5,6 +5,7 @@ import { Dashboard } from './pages/Dashboard'
 import { Drivers } from './pages/Drivers'
 import { Teams } from './pages/Teams'
 import type { NavItem, PageId } from './types/navigation'
+import { Races } from './pages/Races'
 
 const PAGE_INFO: Record<PageId, NavItem> = {
   dashboard: {
@@ -46,6 +47,8 @@ function App() {
         return <Drivers />
       case 'equipes':
         return <Teams />
+      case 'corridas':
+        return <Races />
       default:
         return (
           <Card>

@@ -26,3 +26,15 @@ export interface RaceResultSummary {
     points:number
 }
 
+export type RaceStatus = 'completed' | 'upcoming'
+
+export interface RaceEvent {
+  id: string
+  round: number
+  name: string
+  circuit: string
+  location: string
+  date: string
+  status: RaceStatus
+  winnerDemo?: string
+}

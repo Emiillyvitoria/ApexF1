@@ -1,4 +1,4 @@
-import type { DriverSummary, RaceResultSummary, TeamSummary } from '../types/f1'
+import type { DriverSummary, RaceEvent,RaceResultSummary, TeamSummary } from '../types/f1'
 
 // AVISO: Todos os valores abaixo são DEMONSTRATIVOS (fictícios)
 // para construção da interface antes da integração com a OpenF1 API.
@@ -195,5 +195,55 @@ export const MOCK_ALL_TEAMS: TeamSummary[] = [
     color: '#3B82F6',
     points: 334,
     drivers: ['Piloto Demo C', 'Piloto Demo F'],
+  },
+]
+export const MOCK_RACES: RaceEvent[] = [
+  {
+    id: 'gp-1',
+    round: 1,
+    name: 'GP Demonstrativo de Abertura',
+    circuit: 'Circuito Internacional Alfa',
+    location: 'Cidade Demo A',
+    date: '02 Mar (Demo)',
+    status: 'completed',
+    winnerDemo: 'Piloto Demo A',
+  },
+  {
+    id: 'gp-2',
+    round: 2,
+    name: 'GP Demonstrativo do Deserto',
+    circuit: 'Autódromo Areias Douradas',
+    location: 'Cidade Demo B',
+    date: '16 Mar (Demo)',
+    status: 'completed',
+    winnerDemo: 'Piloto Demo B',
+  },
+  {
+    id: 'gp-3',
+    round: 3,
+    name: 'GP Demonstrativo da Costa',
+    circuit: 'Circuito Baía Sul',
+    location: 'Cidade Demo C',
+    date: '30 Mar (Demo)',
+    status: 'completed',
+    winnerDemo: 'Piloto Demo A',
+  },
+  {
+    id: 'gp-4',
+    round: 4,
+    name: 'GP Demonstrativo Urbano',
+    circuit: 'Traçado de Rua Central',
+    location: 'Cidade Demo D',
+    date: '13 Abr (Demo)',
+    status: 'upcoming',
+  },
+  {
+    id: 'gp-5',
+    round: 5,
+    name: 'GP Demonstrativo da Montanha',
+    circuit: 'Autódromo Serra Alta',
+    location: 'Cidade Demo E',
+    date: '27 Abr (Demo)',
+    status: 'upcoming',
   },
 ]
