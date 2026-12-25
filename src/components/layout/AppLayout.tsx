@@ -8,6 +8,8 @@ interface AppLayoutProps {
   onSelectPage: (page: PageId) => void
   title: string
   subtitle: string
+  year: number
+  onChangeYear: (year: number) => void
   children: ReactNode
 }
 
@@ -16,6 +18,8 @@ export function AppLayout({
   onSelectPage,
   title,
   subtitle,
+  year,
+  onChangeYear,
   children,
 }: AppLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
@@ -33,6 +37,8 @@ export function AppLayout({
         <Header
           title={title}
           subtitle={subtitle}
+          year={year}
+          onChangeYear={onChangeYear}
           onOpenMenu={() => setIsSidebarOpen(true)}
         />
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
