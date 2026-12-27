@@ -27,3 +27,26 @@ class PositionResultResponse(BaseModel):
     driver_number: int
     position: int
     date: str
+
+class WeatherResponse(BaseModel):
+    date: str
+    air_temperature: float | None = None
+    track_temperature: float | None = None
+    humidity: float | None = None
+    wind_speed: float | None = None
+    rainfall: int | None = None
+
+
+class PitStopResponse(BaseModel):
+    driver_number: int
+    lap_number: int | None = None
+    pit_duration: float | None = None
+    date: str | None = None
+
+
+class StintResponse(BaseModel):
+    driver_number: int
+    stint_number: int
+    compound: str | None = None
+    lap_start: int | None = None
+    lap_end: int | None = None

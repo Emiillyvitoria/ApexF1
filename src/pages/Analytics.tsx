@@ -1,28 +1,62 @@
 import { useEffect, useState } from 'react'
 import {
-  RefreshCw,
   AlertCircle,
-  Loader2,
-  Database,
-  Users,
   Calendar,
+  CloudRain,
+  Database,
+  Droplets,
+  Layers,
+  Loader2,
+  RefreshCw,
+  Sun,
+  Thermometer,
+  Timer,
+  Trophy,
+  Users,
+  Wind,
 } from 'lucide-react'
 import { Card } from '../components/ui/Card'
-import { getDriversBySession, getRecentSessions } from '../services/openf1'
-import type { OpenF1Driver, OpenF1Session } from '../types/openf1'
+import {
+  getDriversBySession,
+  getPitStopsBySession,
+  getRecentSessions,
+  getResultsBySession,
+  getStintsBySession,
+  getWeatherBySession,
+} from '../services/openf1'
+import type {
+  OpenF1Driver,
+  OpenF1PitStop,
+  OpenF1PositionResult,
+  OpenF1Session,
+  OpenF1Stint,
+  OpenF1Weather,
+} from '../types/openf1'
 
 interface AnalyticsProps {
   year: number
 }
 
+const COMPOUND_COLORS: Record<string, string> = {
+  SOFT: 'bg-red-500 text-white',
+  MEDIUM: 'bg-amber-400 text-zinc-950',
+  HARD: 'bg-zinc-100 text-zinc-950',
+  INTERMEDIATE: 'bg-emerald-500 text-zinc-950',
+  WET: 'bg-blue-500 text-white',
+}
+
 export function Analytics({ year }: AnalyticsProps) {
   const [sessions, setSessions] = useState<OpenF1Session[]>([])
   const [drivers, setDrivers] = useState<OpenF1Driver[]>([])
+  const [results, setResults] = useState<OpenF1PositionResult[]>([])
+  const [weather, setWeather] = useState<OpenF1Weather | null>(null)
+  const [pitStops, setPitStops] = useState<OpenF1PitStop[]>([])
+  const [stints, setStints] = useState<OpenF1Stint[]>([])
   const [selectedSessionKey, setSelectedSessionKey] = useState<number | null>(
     null
   )
   const [loading, setLoading] = useState(true)
-  const [loadingDrivers, setLoadingDrivers] = useState(false)
+  const [loadingSessionData, setLoadingSessionData] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const loadSessions = async () => {
@@ -34,11 +68,20 @@ export function Analytics({ year }: AnalyticsProps) {
       setSessions(data)
 
       if (data.length > 0) {
-        const lastRace = data[data.length - 1]
-        setSelectedSessionKey(lastRace.session_key)
+        const now = new Date()
+        const completed = data.filter((s) => new Date(s.date_start) <= now)
+        const target =
+          completed.length > 0
+            ? completed[completed.length - 1]
+            : data[data.length - 1]
+        setSelectedSessionKey(target.session_key)
       } else {
         setSelectedSessionKey(null)
         setDrivers([])
+        setResults([])
+        setWeather(null)
+        setPitStops([])
+        setStints([])
       }
     } catch (err) {
       setError(
@@ -58,29 +101,68 @@ export function Analytics({ year }: AnalyticsProps) {
   useEffect(() => {
     if (!selectedSessionKey) return
 
-    const loadDrivers = async () => {
+    const loadSessionDetails = async () => {
       try {
-        setLoadingDrivers(true)
+        setLoadingSessionData(true)
         setError(null)
-        const data = await getDriversBySession(selectedSessionKey)
-        setDrivers(data)
+
+        const [driverList, resultList, weatherList, pitList, stintList] =
+          await Promise.all([
+            getDriversBySession(selectedSessionKey),
+            getResultsBySession(selectedSessionKey),
+            getWeatherBySession(selectedSessionKey),
+            getPitStopsBySession(selectedSessionKey),
+            getStintsBySession(selectedSessionKey),
+          ])
+
+        setDrivers(driverList)
+        setResults(resultList)
+        setWeather(weatherList[0] ?? null)
+        setPitStops(pitList.slice(0, 6))
+        setStints(stintList)
       } catch (err) {
         setError(
           err instanceof Error
             ? err.message
-            : 'Erro ao carregar pilotos desta sessão.'
+            : 'Erro ao carregar detalhes desta sessão.'
         )
       } finally {
-        setLoadingDrivers(false)
+        setLoadingSessionData(false)
       }
     }
 
-    loadDrivers()
+    loadSessionDetails()
   }, [selectedSessionKey])
 
   const selectedSession = sessions.find(
     (s) => s.session_key === selectedSessionKey
   )
+
+  const driverMap = new Map<number, OpenF1Driver>()
+  drivers.forEach((d) => driverMap.set(d.driver_number, d))
+
+  const positionMap = new Map<number, number>()
+  results.forEach((r) => positionMap.set(r.driver_number, r.position))
+
+  const orderedDrivers = [...drivers].sort((a, b) => {
+    const posA = positionMap.get(a.driver_number) ?? 999
+    const posB = positionMap.get(b.driver_number) ?? 999
+    if (posA !== posB) return posA - posB
+    return a.driver_number - b.driver_number
+  })
+
+  const stintsByDriver = new Map<number, OpenF1Stint[]>()
+  stints.forEach((stint) => {
+    const list = stintsByDriver.get(stint.driver_number) ?? []
+    list.push(stint)
+    stintsByDriver.set(stint.driver_number, list)
+  })
+
+  const strategyDrivers = orderedDrivers.slice(0, 8)
+  const maxPitDuration =
+    pitStops.length > 0
+      ? Math.max(...pitStops.map((p) => p.pit_duration ?? 0), 1)
+      : 1
 
   return (
     <div className="space-y-6">
@@ -124,6 +206,7 @@ export function Analytics({ year }: AnalyticsProps) {
         </Card>
       ) : (
         <>
+          {/* Seletor de sessão */}
           <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2.5 text-sm">
               <Calendar className="w-4 h-4 text-[#E10600]" />
@@ -151,50 +234,261 @@ export function Analytics({ year }: AnalyticsProps) {
             </select>
           </Card>
 
-          <div className="space-y-3">
-            <h3 className="text-base font-semibold text-white inline-flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#E10600]" />
-              Pilotos na sessão ({drivers.length})
-            </h3>
+          {loadingSessionData ? (
+            <Card className="py-12 flex items-center justify-center gap-2 text-[#A1A1AA] text-sm">
+              <Loader2 className="w-5 h-5 animate-spin text-[#E10600]" />
+              Carregando telemetria e classificação da sessão...
+            </Card>
+          ) : (
+            <>
+              {/* Faixa de clima da sessão */}
+              <Card className="p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-sm">
+                <div className="bg-[#09090B] border border-zinc-800 rounded-xl p-3">
+                  <p className="text-xs text-[#A1A1AA] flex items-center gap-1">
+                    <Thermometer className="w-3.5 h-3.5 text-amber-400" />
+                    Pista
+                  </p>
+                  <p className="text-base font-bold text-white mt-0.5">
+                    {weather?.track_temperature !== null &&
+                    weather?.track_temperature !== undefined
+                      ? `${weather.track_temperature.toFixed(1)}°C`
+                      : '—'}
+                  </p>
+                </div>
 
-            {loadingDrivers ? (
-              <Card className="py-10 flex items-center justify-center gap-2 text-[#A1A1AA] text-sm">
-                <Loader2 className="w-5 h-5 animate-spin text-[#E10600]" />
-                Carregando pilotos...
+                <div className="bg-[#09090B] border border-zinc-800 rounded-xl p-3">
+                  <p className="text-xs text-[#A1A1AA] flex items-center gap-1">
+                    <Thermometer className="w-3.5 h-3.5 text-sky-400" /> Ar
+                  </p>
+                  <p className="text-base font-bold text-white mt-0.5">
+                    {weather?.air_temperature !== null &&
+                    weather?.air_temperature !== undefined
+                      ? `${weather.air_temperature.toFixed(1)}°C`
+                      : '—'}
+                  </p>
+                </div>
+
+                <div className="bg-[#09090B] border border-zinc-800 rounded-xl p-3">
+                  <p className="text-xs text-[#A1A1AA] flex items-center gap-1">
+                    <Droplets className="w-3.5 h-3.5 text-cyan-400" />{' '}
+                    Umidade
+                  </p>
+                  <p className="text-base font-bold text-white mt-0.5">
+                    {weather?.humidity !== null &&
+                    weather?.humidity !== undefined
+                      ? `${weather.humidity}%`
+                      : '—'}
+                  </p>
+                </div>
+
+                <div className="bg-[#09090B] border border-zinc-800 rounded-xl p-3">
+                  <p className="text-xs text-[#A1A1AA] flex items-center gap-1">
+                    <Wind className="w-3.5 h-3.5 text-zinc-300" /> Vento
+                  </p>
+                  <p className="text-base font-bold text-white mt-0.5">
+                    {weather?.wind_speed !== null &&
+                    weather?.wind_speed !== undefined
+                      ? `${weather.wind_speed} m/s`
+                      : '—'}
+                  </p>
+                </div>
+
+                <div className="bg-[#09090B] border border-zinc-800 rounded-xl p-3 col-span-2 sm:col-span-1">
+                  <p className="text-xs text-[#A1A1AA] flex items-center gap-1">
+                    {weather?.rainfall ? (
+                      <CloudRain className="w-3.5 h-3.5 text-sky-400" />
+                    ) : (
+                      <Sun className="w-3.5 h-3.5 text-amber-400" />
+                    )}
+                    Chuva
+                  </p>
+                  <p className="text-base font-bold text-white mt-0.5">
+                    {weather ? (weather.rainfall ? 'Sim' : 'Não') : '—'}
+                  </p>
+                </div>
               </Card>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                {drivers.map((driver) => {
-                  const color = driver.team_colour
-                    ? `#${driver.team_colour}`
-                    : '#E10600'
 
-                  return (
-                    <Card
-                      key={driver.driver_number}
-                      className="p-4 flex items-center gap-3 hover:border-zinc-700 transition-colors"
-                    >
-                      <span
-                        className="w-1.5 h-10 rounded-full shrink-0"
-                        style={{ backgroundColor: color }}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-white truncate">
-                          {driver.full_name}
-                        </p>
-                        <p className="text-xs text-[#A1A1AA] truncate">
-                          {driver.team_name}
-                        </p>
-                      </div>
-                      <span className="text-lg font-black text-zinc-600">
-                        #{driver.driver_number}
-                      </span>
-                    </Card>
-                  )
-                })}
+              {/* Pit stops + Estratégia de pneus */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <Card className="p-5 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Timer className="w-5 h-5 text-[#E10600]" />
+                    <h3 className="text-base font-bold text-white">
+                      Pit Stops Mais Rápidos da Sessão
+                    </h3>
+                  </div>
+
+                  {pitStops.length === 0 ? (
+                    <p className="text-sm text-[#A1A1AA]">
+                      Sem paradas registradas para esta sessão.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {pitStops.map((stop, idx) => {
+                        const driver = driverMap.get(stop.driver_number)
+                        const duration = stop.pit_duration ?? 0
+                        const widthPct = Math.max(
+                          20,
+                          Math.min(100, (duration / maxPitDuration) * 100)
+                        )
+
+                        return (
+                          <div
+                            key={`${stop.driver_number}-${stop.lap_number}-${idx}`}
+                            className="space-y-1"
+                          >
+                            <div className="flex items-center justify-between text-sm">
+                              <span className="font-semibold text-white">
+                                {idx + 1}.{' '}
+                                {driver?.name_acronym ??
+                                  `#${stop.driver_number}`}
+                                <span className="text-xs font-normal text-[#A1A1AA] ml-2">
+                                  Volta {stop.lap_number ?? '—'}
+                                </span>
+                              </span>
+                              <span className="font-mono font-bold text-emerald-400">
+                                {duration.toFixed(2)}s
+                              </span>
+                            </div>
+                            <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-[#E10600] rounded-full"
+                                style={{ width: `${widthPct}%` }}
+                              />
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </Card>
+
+                <Card className="p-5 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Layers className="w-5 h-5 text-emerald-400" />
+                    <h3 className="text-base font-bold text-white">
+                      Estratégia de Pneus (Top 8)
+                    </h3>
+                  </div>
+
+                  {stints.length === 0 ? (
+                    <p className="text-sm text-[#A1A1AA]">
+                      Sem dados de stints para esta sessão.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {strategyDrivers.map((driver) => {
+                        const driverStints =
+                          stintsByDriver.get(driver.driver_number) ?? []
+
+                        return (
+                          <div
+                            key={driver.driver_number}
+                            className="flex items-center gap-3"
+                          >
+                            <span className="w-12 text-xs font-bold text-white shrink-0">
+                              {driver.name_acronym}
+                            </span>
+                            <div className="flex flex-1 gap-1.5 overflow-hidden">
+                              {driverStints.map((stint) => {
+                                const compound = (
+                                  stint.compound ?? 'HARD'
+                                ).toUpperCase()
+                                const colorClass =
+                                  COMPOUND_COLORS[compound] ??
+                                  'bg-zinc-600 text-white'
+                                const laps =
+                                  stint.lap_start && stint.lap_end
+                                    ? stint.lap_end - stint.lap_start + 1
+                                    : null
+
+                                return (
+                                  <div
+                                    key={`${driver.driver_number}-${stint.stint_number}`}
+                                    className={`${colorClass} flex-1 min-w-[44px] rounded-md px-2 py-1 text-[11px] font-bold text-center truncate`}
+                                    title={`${compound} (${laps ? `${laps} voltas` : 'N/A'})`}
+                                  >
+                                    {compound.slice(0, 1)}
+                                    {laps ? ` • ${laps}v` : ''}
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </Card>
               </div>
-            )}
-          </div>
+
+              {/* Tabela de classificação da sessão */}
+              <Card className="p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold text-white inline-flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-amber-400" />
+                    Classificação & Grid da Sessão
+                  </h3>
+                  <span className="text-xs text-[#A1A1AA] inline-flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5" /> {orderedDrivers.length}{' '}
+                    pilotos
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-zinc-800 text-xs text-[#A1A1AA]">
+                        <th className="py-2.5 pr-3">Pos</th>
+                        <th className="py-2.5 pr-3">Piloto</th>
+                        <th className="py-2.5 pr-3">Equipe</th>
+                        <th className="py-2.5 text-right">Nº</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-800/70">
+                      {orderedDrivers.map((driver) => {
+                        const pos = positionMap.get(driver.driver_number)
+                        const color = driver.team_colour
+                          ? `#${driver.team_colour}`
+                          : '#E10600'
+
+                        return (
+                          <tr
+                            key={driver.driver_number}
+                            className="hover:bg-zinc-900/60"
+                          >
+                            <td className="py-2.5 pr-3 font-bold text-white">
+                              {pos !== undefined ? `${pos}º` : '—'}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              <div className="flex items-center gap-2.5">
+                                <span
+                                  className="w-1 h-5 rounded-full shrink-0"
+                                  style={{ backgroundColor: color }}
+                                />
+                                <span className="font-semibold text-white">
+                                  {driver.full_name}
+                                </span>
+                                <span className="text-xs text-[#A1A1AA]">
+                                  {driver.name_acronym}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="py-2.5 pr-3 text-[#A1A1AA]">
+                              {driver.team_name}
+                            </td>
+                            <td className="py-2.5 text-right font-mono text-zinc-400">
+                              #{driver.driver_number}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            </>
+          )}
         </>
       )}
     </div>

@@ -26,3 +26,27 @@ export interface OpenF1PositionResult {
   position: number
   date: string
 }
+
+export interface OpenF1Weather {
+  date: string
+  air_temperature: number | null
+  track_temperature: number | null
+  humidity: number | null
+  wind_speed: number | null
+  rainfall: number | null
+}
+
+export interface OpenF1PitStop {
+  driver_number: number
+  lap_number: number | null
+  pit_duration: number | null
+  date: string | null
+}
+
+export interface OpenF1Stint {
+  driver_number: number
+  stint_number: number
+  compound: string | null
+  lap_start: number | null
+  lap_end: number | null
+}

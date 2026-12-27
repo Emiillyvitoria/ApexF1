@@ -13,6 +13,43 @@ interface DriversProps {
   drivers: OpenF1Driver[]
 }
 
+const COUNTRY_FALLBACK_BY_ACRONYM: Record<string, string> = {
+  VER: 'NED',
+  PER: 'MEX',
+  LAW: 'NZL',
+  TSU: 'JPN',
+  HAD: 'FRA',
+  LIN: 'GBR',
+  NOR: 'GBR',
+  PIA: 'AUS',
+  LEC: 'MON',
+  HAM: 'GBR',
+  SAI: 'ESP',
+  ALB: 'THA',
+  COL: 'ARG',
+  RUS: 'GBR',
+  ANT: 'ITA',
+  ALO: 'ESP',
+  STR: 'CAN',
+  GAS: 'FRA',
+  DOO: 'AUS',
+  OCO: 'FRA',
+  BEA: 'GBR',
+  HUL: 'GER',
+  BOR: 'BRA',
+  MAG: 'DEN',
+  BOT: 'FIN',
+  ZHO: 'CHN',
+}
+
+function getDriverCountry(driver: OpenF1Driver): string {
+  return (
+    driver.country_code ||
+    COUNTRY_FALLBACK_BY_ACRONYM[driver.name_acronym] ||
+    '—'
+  )
+}
+
 export function Drivers({ sessions, drivers: defaultDrivers }: DriversProps) {
   const [selectedSessionKey, setSelectedSessionKey] = useState<number | null>(
     null
@@ -82,7 +119,7 @@ export function Drivers({ sessions, drivers: defaultDrivers }: DriversProps) {
         driver.full_name.toLowerCase().includes(query) ||
         driver.name_acronym.toLowerCase().includes(query) ||
         String(driver.driver_number).includes(query) ||
-        (driver.country_code ?? '').toLowerCase().includes(query)
+        getDriverCountry(driver).toLowerCase().includes(query)
 
       const matchesTeam =
         selectedTeam === 'Todas' || driver.team_name === selectedTeam
@@ -196,10 +233,21 @@ export function Drivers({ sessions, drivers: defaultDrivers }: DriversProps) {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className="w-1.5 h-11 rounded-full shrink-0"
-                      style={{ backgroundColor: color }}
-                    />
+                    {driver.headshot_url ? (
+                      <img
+                        src={driver.headshot_url}
+                        alt={driver.full_name}
+                        className="w-12 h-12 rounded-full object-cover bg-zinc-900 border-2 shrink-0"
+                        style={{ borderColor: color }}
+                      />
+                    ) : (
+                      <div
+                        className="w-12 h-12 rounded-full bg-zinc-900 border-2 flex items-center justify-center text-xs font-black text-white shrink-0"
+                        style={{ borderColor: color }}
+                      >
+                        #{driver.driver_number}
+                      </div>
+                    )}
                     <div className="min-w-0">
                       <h3 className="text-base font-bold text-white truncate">
                         {driver.full_name}
@@ -244,7 +292,7 @@ export function Drivers({ sessions, drivers: defaultDrivers }: DriversProps) {
                       <Flag className="w-3 h-3" /> País
                     </p>
                     <p className="text-sm font-bold text-white mt-0.5">
-                      {driver.country_code ?? '—'}
+                      {getDriverCountry(driver)}
                     </p>
                   </div>
                 </div>

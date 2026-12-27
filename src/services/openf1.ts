@@ -1,7 +1,10 @@
 import type {
   OpenF1Driver,
+  OpenF1PitStop,
   OpenF1PositionResult,
   OpenF1Session,
+  OpenF1Stint,
+  OpenF1Weather,
 } from '../types/openf1'
 
 const API_BASE_URL =
@@ -48,4 +51,34 @@ export async function getResultsBySession(
 
   const data: OpenF1PositionResult[] = await response.json()
   return data
+}
+
+export async function getWeatherBySession(
+  sessionKey: number
+): Promise<OpenF1Weather[]> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/sessions/${sessionKey}/weather`
+  )
+  if (!response.ok) return []
+  return response.json()
+}
+
+export async function getPitStopsBySession(
+  sessionKey: number
+): Promise<OpenF1PitStop[]> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/sessions/${sessionKey}/pit`
+  )
+  if (!response.ok) return []
+  return response.json()
+}
+
+export async function getStintsBySession(
+  sessionKey: number
+): Promise<OpenF1Stint[]> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/sessions/${sessionKey}/stints`
+  )
+  if (!response.ok) return []
+  return response.json()
 }
