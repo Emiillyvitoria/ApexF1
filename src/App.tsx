@@ -101,7 +101,7 @@ function App() {
       case 'dashboard':
         return <Dashboard year={year} sessions={sessions} drivers={drivers} />
       case 'pilotos':
-        return <Drivers drivers={drivers} />
+        return <Drivers sessions={sessions} drivers={drivers} />
       case 'equipes':
         return <Teams drivers={drivers} />
       case 'corridas':

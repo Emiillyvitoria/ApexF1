@@ -20,3 +20,9 @@ export interface OpenF1Driver {
   country_code: string | null
   headshot_url: string | null
 }
+
+export interface OpenF1PositionResult {
+  driver_number: number
+  position: number
+  date: string
+}

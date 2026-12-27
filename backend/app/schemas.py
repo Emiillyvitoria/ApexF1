@@ -22,3 +22,8 @@ class DriverResponse(BaseModel):
     team_colour: str | None = None
     country_code: str | None = None
     headshot_url: str | None = None
+
+class PositionResultResponse(BaseModel):
+    driver_number: int
+    position: int
+    date: str
